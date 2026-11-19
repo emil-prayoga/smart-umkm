@@ -199,7 +199,7 @@ export default function AuthForm({ mode, nextPath = "/dashboard", initialError }
               </button>
             </form>
 
-            <p className="auth-switch text-center">
+            <p className="auth-switch">
               {isRegister ? "Sudah punya akun? " : "Belum punya akun? "}
               <Link href={isRegister ? "/login" : "/register"}>{isRegister ? "Login" : "Daftar"}</Link>
             </p>

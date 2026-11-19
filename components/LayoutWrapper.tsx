@@ -17,7 +17,11 @@ export default function LayoutWrapper({
   const isDemo = pathname === "/demo" || pathname.startsWith("/demo/");
 
   if (isOnboarding) {
-    return <div className="min-h-screen">{children}</div>;
+    return (
+      <RouteMotion routeKey={pathname}>
+        <div className="min-h-screen">{children}</div>
+      </RouteMotion>
+    );
   }
 
   if (isAuthPage) {
