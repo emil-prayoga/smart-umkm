@@ -242,23 +242,23 @@ export default function AnalyticClient({ initialProducts, isDemo = false }: Anal
           {lowStockProducts.length === 0 ? (
             <p className="text-sm text-neutral-400 py-4">Semua produk saat ini memiliki stok aman.</p>
           ) : (
-            <div className="overflow-x-auto">
-              <table className="w-full text-left text-sm text-neutral-300">
+            <div className="responsive-table-scroll">
+              <table aria-label="Peringatan stok kritis" className="responsive-data-table w-full text-left text-sm text-neutral-300">
                 <thead className="border-b border-neutral-800 text-xs text-neutral-500 uppercase">
                   <tr>
-                    <th className="py-3 px-2">Nama Produk</th>
-                    <th className="py-3 px-2">Kategori</th>
-                    <th className="py-3 px-2">Sisa Stok</th>
-                    <th className="py-3 px-2">Harga Jual</th>
+                    <th scope="col" className="py-3 px-2">Nama Produk</th>
+                    <th scope="col" className="py-3 px-2">Kategori</th>
+                    <th scope="col" className="py-3 px-2">Sisa Stok</th>
+                    <th scope="col" className="py-3 px-2">Harga Jual</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y border-neutral-800">
                   {lowStockProducts.map((item) => (
                     <tr key={item.id} className="hover:bg-[#174A3A]/5 transition-colors">
-                      <td className="py-3 px-2 font-medium text-neutral-100">{item.name}</td>
-                      <td className="py-3 px-2 text-neutral-400">{item.category}</td>
-                      <td className="py-3 px-2 text-amber-400 font-bold">{item.stock} unit</td>
-                      <td className="py-3 px-2">Rp {item.price.toLocaleString("id-ID")}</td>
+                      <td data-label="Nama Produk" className="py-3 px-2 font-medium text-neutral-100">{item.name}</td>
+                      <td data-label="Kategori" className="py-3 px-2 text-neutral-400">{item.category}</td>
+                      <td data-label="Sisa Stok" className="py-3 px-2 text-amber-400 font-bold">{item.stock} unit</td>
+                      <td data-label="Harga Jual" className="py-3 px-2">Rp {item.price.toLocaleString("id-ID")}</td>
                     </tr>
                   ))}
                 </tbody>

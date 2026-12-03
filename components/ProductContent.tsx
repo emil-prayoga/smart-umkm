@@ -6,6 +6,7 @@ import Pagination from "@/components/Pagination";
 import { addProduct, deleteProduct, getProducts, updateProduct } from "@/lib/data/workspace-data";
 import type { ProductRecord } from "@/lib/data/types";
 import DirectionalReveal from "@/components/motion/DirectionalReveal";
+import ExpandableDataTable from "@/components/ExpandableDataTable";
 
 const PAGE_SIZE = 5;
 
@@ -312,57 +313,25 @@ export default function ProductContent({ isDemo = false }: { isDemo?: boolean })
           </p>
         ) : (
           <>
-          <div className="overflow-x-auto">
-            <table className="w-full text-left text-sm text-neutral-300">
-              <thead className="border-b border-neutral-800 text-xs text-neutral-500 uppercase">
-                <tr>
-                  <th className="py-3 px-2">Nama Produk</th>
-                  <th className="py-3 px-2">Kategori</th>
-                  <th className="py-3 px-2">Harga Jual</th>
-                  <th className="py-3 px-2">HPP (Modal)</th>
-                  <th className="py-3 px-2">Laba / Unit</th>
-                  <th className="py-3 px-2">Status Stok</th>
-                    {!isDemo && <th className="py-3 px-2 text-center">Aksi</th>}
-                </tr>
-              </thead>
-              <tbody className="divide-y border-neutral-800">
-                {paginatedProducts.map((item) => (
-                  <tr key={item.id} className="hover:bg-[#174A3A]/5 transition-colors">
-                    <td className="py-3 px-2 font-medium text-neutral-100">{item.name}</td>
-                    <td className="py-3 px-2 text-neutral-400">{item.category}</td>
-                    <td className="py-3 px-2 font-medium">
-                      Rp {item.price.toLocaleString("id-ID")}
-                    </td>
-                    <td className="py-3 px-2 text-neutral-400">
-                      Rp {item.cost_price.toLocaleString("id-ID")}
-                    </td>
-                    <td className="py-3 px-2 text-emerald-400 font-medium">
-                      +Rp {(item.price - item.cost_price).toLocaleString("id-ID")}
-                    </td>
-                    <td className="py-3 px-2">{renderStockBadge(item.stock)}</td>
-                    {!isDemo && <td className="py-3 px-2">
-                      <div className="flex justify-center items-center gap-2">
-                        <button
-                          onClick={() => handleOpenEdit(item)}
-                          className="p-2 bg-emerald-500/10 text-emerald-400 hover:bg-emerald-500 hover:text-neutral-950 rounded-lg transition-all"
-                          title="Edit Produk"
-                        >
-                          <Edit2 className="w-4 h-4" />
-                        </button>
-                        <button
-                          onClick={() => handleDeleteProduct(item.id)}
-                          className="p-2 bg-rose-500/10 text-rose-400 hover:bg-rose-500 hover:text-white rounded-lg transition-all"
-                          title="Hapus Produk"
-                        >
-                          <Trash2 className="w-4 h-4" />
-                        </button>
-                      </div>
-                    </td>}
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
+          <ExpandableDataTable<ProductRecord>
+            label="Daftar inventaris produk"
+            rows={paginatedProducts}
+            getRowKey={(item) => item.id}
+            columns={[
+              { key: "name", label: "Nama Produk", summary: true, render: (item) => <span className="font-medium text-neutral-100">{item.name}</span> },
+              { key: "price", label: "Harga Jual", summary: true, render: (item) => <span className="font-semibold">Rp {item.price.toLocaleString("id-ID")}</span> },
+              { key: "stock", label: "Status Stok", summary: true, render: (item) => renderStockBadge(item.stock) },
+              { key: "category", label: "Kategori", render: (item) => item.category },
+              { key: "cost", label: "HPP (Modal)", render: (item) => `Rp ${item.cost_price.toLocaleString("id-ID")}` },
+              { key: "profit", label: "Laba / Unit", render: (item) => <span className="font-medium text-emerald-400">+Rp {(item.price - item.cost_price).toLocaleString("id-ID")}</span> },
+              ...(!isDemo ? [{ key: "actions", label: "Aksi", render: (item: ProductRecord) => (
+                <div className="flex w-full items-center justify-start gap-2">
+                  <button type="button" onClick={() => handleOpenEdit(item)} className="inline-flex min-h-11 min-w-11 items-center justify-center rounded-lg bg-emerald-500/10 p-2 text-emerald-400 hover:bg-emerald-500 hover:text-neutral-950" title="Edit Produk" aria-label={`Edit ${item.name}`}><Edit2 className="h-4 w-4" /></button>
+                  <button type="button" onClick={() => handleDeleteProduct(item.id)} className="inline-flex min-h-11 min-w-11 items-center justify-center rounded-lg bg-rose-500/10 p-2 text-rose-400 hover:bg-rose-500 hover:text-white" title="Hapus Produk" aria-label={`Hapus ${item.name}`}><Trash2 className="h-4 w-4" /></button>
+                </div>
+              ) }] : []),
+            ]}
+          />
           <Pagination
             page={currentPage}
             pageSize={PAGE_SIZE}

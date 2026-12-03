@@ -17,6 +17,7 @@ import { addTransaction, deleteTransaction, getTransactions } from "@/lib/data/w
 import type { TransactionRecord } from "@/lib/data/types";
 import DirectionalReveal from "@/components/motion/DirectionalReveal";
 import AnimatedCounter from "@/components/motion/AnimatedCounter";
+import ExpandableDataTable from "@/components/ExpandableDataTable";
 
 const PAGE_SIZE = 5;
 
@@ -185,54 +186,21 @@ export default function FinanceClient({ initialRecords, isDemo = false }: Financ
             </p>
           ) : (
             <>
-              <div className="overflow-x-auto">
-                <table className="w-full min-w-180 text-left text-sm text-neutral-300">
-                  <thead className="border-b border-neutral-800 text-xs text-neutral-500 uppercase">
-                    <tr>
-                      <th className="py-3 px-2 font-semibold">Tanggal</th>
-                      <th className="py-3 px-2 font-semibold">Jenis</th>
-                      <th className="py-3 px-2 font-semibold">Kategori</th>
-                      <th className="py-3 px-2 font-semibold">Keterangan</th>
-                      <th className="py-3 px-2 text-right font-semibold">Nominal</th>
-                       {!isDemo &&<th className="py-3 px-2 text-center font-semibold">Aksi</th>}
-                    </tr>
-                  </thead>
-                  <tbody className="divide-y border-neutral-800">
-                    {pageRecords.map((item) => (
-                      <tr key={item.id} className="transition-colors hover:bg-[#174A3A]/5">
-                        <td className="whitespace-nowrap py-3 px-2 text-neutral-400">
-                          {new Date(item.created_at).toLocaleDateString("id-ID", {
-                            day: "numeric",
-                            month: "short",
-                            year: "numeric",
-                          })}
-                        </td>
-                        <td className="py-3 px-2">
-                          <span className={`inline-flex rounded-md px-2 py-1 text-[10px] font-semibold ${item.type === "income" ? "bg-emerald-500/10 text-emerald-400" : "bg-rose-500/10 text-rose-400"}`}>
-                            {item.type === "income" ? "Pemasukan" : "Pengeluaran"}
-                          </span>
-                        </td>
-                        <td className="py-3 px-2">{item.category}</td>
-                        <td className="max-w-65 truncate py-3 px-2 text-neutral-400">{item.description || "—"}</td>
-                        <td className={`whitespace-nowrap py-3 px-2 text-right font-semibold ${item.type === "income" ? "text-emerald-400" : "text-rose-400"}`}>
-                          {item.type === "income" ? "+" : "−"} Rp {item.amount.toLocaleString("id-ID")}
-                        </td>
-                        <td className="py-3 px-2 text-center">
-                          {!isDemo && <button
-                            type="button"
-                            onClick={() => handleDelete(item.id)}
-                            className="rounded-md p-2 transition-colors bg-rose-500/10 text-rose-400 hover:bg-rose-500 hover:text-white"
-                            title="Hapus transaksi"
-                            aria-label={`Hapus transaksi ${item.description || item.category}`}
-                          >
-                            <Trash2 className="h-4 w-4" />
-                          </button>}
-                        </td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
+              <ExpandableDataTable<TransactionRecord>
+                label="Riwayat transaksi kas"
+                rows={pageRecords}
+                getRowKey={(item) => item.id}
+                columns={[
+                  { key: "date", label: "Tanggal", summary: true, render: (item) => new Date(item.created_at).toLocaleDateString("id-ID", { day: "numeric", month: "short", year: "numeric" }) },
+                  { key: "type", label: "Jenis", summary: true, render: (item) => <span className={`inline-flex rounded-md px-2 py-1 text-xs font-semibold ${item.type === "income" ? "bg-emerald-500/10 text-emerald-400" : "bg-rose-500/10 text-rose-400"}`}>{item.type === "income" ? "Pemasukan" : "Pengeluaran"}</span> },
+                  { key: "amount", label: "Nominal", summary: true, render: (item) => <span className={`font-semibold ${item.type === "income" ? "text-emerald-400" : "text-rose-400"}`}>{item.type === "income" ? "+" : "−"} Rp {item.amount.toLocaleString("id-ID")}</span> },
+                  { key: "category", label: "Kategori", render: (item) => item.category },
+                  { key: "description", label: "Keterangan", render: (item) => item.description || "—" },
+                  ...(!isDemo ? [{ key: "actions", label: "Aksi", render: (item: TransactionRecord) => (
+                    <div className="flex w-full justify-start"><button type="button" onClick={() => handleDelete(item.id)} className="inline-flex min-h-11 min-w-11 items-center justify-center rounded-md bg-rose-500/10 p-2 text-rose-400 hover:bg-rose-500 hover:text-white" title="Hapus transaksi" aria-label={`Hapus transaksi ${item.description || item.category}`}><Trash2 className="h-4 w-4" /></button></div>
+                  ) }] : []),
+                ]}
+              />
               <Pagination
                 page={currentPage}
                 pageSize={PAGE_SIZE}
