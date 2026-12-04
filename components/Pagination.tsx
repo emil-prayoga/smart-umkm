@@ -1,6 +1,8 @@
 "use client";
 
 import { ChevronLeft, ChevronRight } from "lucide-react";
+import type { FormEvent } from "react";
+import { useId } from "react";
 
 interface PaginationProps {
   page: number;
@@ -17,19 +19,22 @@ export default function Pagination({
   onPageChange,
   label,
 }: PaginationProps) {
+  const inputId = useId();
   const pageCount = Math.ceil(totalItems / pageSize);
 
   if (totalItems === 0) return null;
 
   const start = (page - 1) * pageSize + 1;
   const end = Math.min(page * pageSize, totalItems);
-  const firstVisiblePage = Math.max(1, Math.min(page - 2, pageCount - 4));
-  const visiblePages = Array.from(
-    { length: Math.min(pageCount, 5) },
-    (_, index) => firstVisiblePage + index
-  );
   const buttonClass =
     "inline-flex h-9 min-w-9 items-center justify-center rounded-lg border border-neutral-800 bg-neutral-900 px-2 text-xs font-semibold text-neutral-300 transition-colors hover:bg-neutral-800 disabled:cursor-not-allowed disabled:opacity-40";
+
+  const handleJump = (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    const requestedPage = Number(new FormData(event.currentTarget).get("page"));
+    if (!Number.isInteger(requestedPage) || requestedPage < 1) return;
+    onPageChange(Math.min(requestedPage, pageCount));
+  };
 
   return (
     <nav
@@ -50,18 +55,13 @@ export default function Pagination({
           >
             <ChevronLeft size={15} />
           </button>
-          {visiblePages.map((pageNumber) => (
-            <button
-              type="button"
-              key={pageNumber}
-              className={`${buttonClass} ${pageNumber === page ? "border-[#174A3A] bg-[#174A3A] text-[#FCFBF7] hover:bg-[#245B45]" : ""}`}
-              onClick={() => onPageChange(pageNumber)}
-              aria-label={`Halaman ${pageNumber}`}
-              aria-current={pageNumber === page ? "page" : undefined}
-            >
-              {pageNumber}
-            </button>
-          ))}
+          <span
+            className="inline-flex h-9 min-w-9 items-center justify-center rounded-lg border border-[#174A3A] bg-[#174A3A] px-2 text-xs font-semibold text-[#FCFBF7]"
+            aria-current="page"
+            aria-label={`Halaman saat ini ${page}`}
+          >
+            {page}
+          </span>
           <button
             type="button"
             className={buttonClass}
@@ -71,6 +71,21 @@ export default function Pagination({
           >
             <ChevronRight size={15} />
           </button>
+          <form key={page} onSubmit={handleJump} className="flex items-center gap-1.5">
+            <label htmlFor={inputId} className="whitespace-nowrap text-xs text-neutral-500">Page</label>
+            <input
+              id={inputId}
+              name="page"
+              type="number"
+              min={1}
+              step={1}
+              defaultValue={page}
+              inputMode="numeric"
+              aria-label={`Lompat ke halaman 1 sampai ${pageCount}`}
+              className="h-9 w-14 rounded-lg border border-neutral-800 bg-neutral-900 px-2 text-center text-sm font-semibold text-neutral-200 outline-none focus-visible:border-[#174A3A] focus-visible:ring-2 focus-visible:ring-[#174A3A]/30"
+            />
+            <span className="whitespace-nowrap text-xs text-neutral-500">of {pageCount}</span>
+          </form>
         </div>
       )}
     </nav>
