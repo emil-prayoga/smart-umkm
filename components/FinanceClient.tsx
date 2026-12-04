@@ -191,7 +191,7 @@ export default function FinanceClient({ initialRecords, isDemo = false }: Financ
                 rows={pageRecords}
                 getRowKey={(item) => item.id}
                 columns={[
-                  { key: "date", label: "Tanggal", summary: true, render: (item) => new Date(item.created_at).toLocaleDateString("id-ID", { day: "numeric", month: "short", year: "numeric" }) },
+                  { key: "date", label: "Tanggal", summary: true, render: (item) => new Date(item.created_at).toLocaleDateString("id-ID", { day: isDemo ? "2-digit" : "numeric", month: "short", year: "numeric" }) },
                   { key: "type", label: "Jenis", summary: true, render: (item) => <span className={`inline-flex rounded-md px-2 py-1 text-xs font-semibold ${item.type === "income" ? "bg-emerald-500/10 text-emerald-400" : "bg-rose-500/10 text-rose-400"}`}>{item.type === "income" ? "Pemasukan" : "Pengeluaran"}</span> },
                   { key: "amount", label: "Nominal", summary: true, render: (item) => <span className={`font-semibold ${item.type === "income" ? "text-emerald-400" : "text-rose-400"}`}>{item.type === "income" ? "+" : "−"} Rp {item.amount.toLocaleString("id-ID")}</span> },
                   { key: "category", label: "Kategori", render: (item) => item.category },

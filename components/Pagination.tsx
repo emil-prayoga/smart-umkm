@@ -28,7 +28,6 @@ export default function Pagination({
     { length: Math.min(pageCount, 5) },
     (_, index) => firstVisiblePage + index
   );
-
   const buttonClass =
     "inline-flex h-9 min-w-9 items-center justify-center rounded-lg border border-neutral-800 bg-neutral-900 px-2 text-xs font-semibold text-neutral-300 transition-colors hover:bg-neutral-800 disabled:cursor-not-allowed disabled:opacity-40";
 
