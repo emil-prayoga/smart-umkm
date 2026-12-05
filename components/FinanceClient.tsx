@@ -18,6 +18,7 @@ import type { TransactionRecord } from "@/lib/data/types";
 import DirectionalReveal from "@/components/motion/DirectionalReveal";
 import AnimatedCounter from "@/components/motion/AnimatedCounter";
 import ExpandableDataTable from "@/components/ExpandableDataTable";
+import SideDrawer from "@/components/SideDrawer";
 
 const PAGE_SIZE = 5;
 
@@ -35,7 +36,7 @@ export default function FinanceClient({ initialRecords, isDemo = false }: Financ
   const [isSubmitting, setIsSubmitting] = useState(false);
 
   // State Modal Pop-up
-  const [isModalOpen, setIsModalOpen] = useState(false);
+  const [isDrawerOpen, setIsDrawerOpen] = useState(false);
 
   // Form State
   const [type, setType] = useState<"income" | "expense">("income");
@@ -74,7 +75,7 @@ export default function FinanceClient({ initialRecords, isDemo = false }: Financ
     setIsSubmitting(false);
     setAmount("");
     setDescription("");
-    setIsModalOpen(false);
+    setIsDrawerOpen(false);
     setCurrentPage(1);
     refreshData();
   };
@@ -105,7 +106,8 @@ export default function FinanceClient({ initialRecords, isDemo = false }: Financ
 
   return (
     <div className="text-neutral-100">
-      <div className="min-h-screen mx-auto space-y-8  p-8">
+      <div className="side-drawer-workspace">
+      <div className="side-drawer-table min-h-screen mx-auto space-y-8 p-8">
         {/* HEADER */}
         <DirectionalReveal className="flex flex-col md:flex-row md:items-center justify-between gap-4 border-b border-neutral-800 pb-6" direction="left">
           <div>
@@ -118,7 +120,7 @@ export default function FinanceClient({ initialRecords, isDemo = false }: Financ
           </div>
 
           {!isDemo && <button
-            onClick={() => setIsModalOpen(true)}
+            onClick={() => setIsDrawerOpen(true)}
             className="w-fit text-center flex items-center gap-2 bg-linear-to-r from-emerald-500 to-teal-500 text-neutral-950 font-bold px-5 py-2.5 rounded-xl text-sm hover:opacity-90 transition-all shadow-lg shadow-emerald-950/40 cursor-pointer"
           >
             <Plus className="w-4 h-4" /> Catat Transaksi
@@ -211,16 +213,16 @@ export default function FinanceClient({ initialRecords, isDemo = false }: Financ
             </>
           )}
         </DirectionalReveal>
-      </div>
+        </div>
 
-      {/* MODAL TRANSAKSI BARU */}
-      {isModalOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/70  animate-in fade-in duration-200">
-          <div className="bg-neutral-900 border border-neutral-800 w-full max-w-md rounded-2xl p-6 space-y-5 shadow-2xl relative">
-            <h2 className="text-lg font-semibold text-neutral-100 flex items-center gap-2">
-              <PlusCircle className="w-5 h-5 text-emerald-400" /> Catat Transaksi Baru
-            </h2>
-
+      {/* DRAWER TRANSAKSI BARU */}
+      {isDrawerOpen && (
+        <SideDrawer
+          title="Catat Transaksi Baru"
+          description="Masukkan detail pemasukan atau pengeluaran."
+          icon={<PlusCircle className="h-5 w-5 text-emerald-400" />}
+          onClose={() => setIsDrawerOpen(false)}
+        >
             <form onSubmit={handleSubmit} className="space-y-4">
               <div className="grid grid-cols-2 gap-2 p-1 bg-neutral-950 rounded-xl border border-neutral-800">
                 <button
@@ -305,7 +307,7 @@ export default function FinanceClient({ initialRecords, isDemo = false }: Financ
               <div className="flex gap-2 pt-2">
                 <button
                   type="button"
-                  onClick={() => setIsModalOpen(false)}
+                  onClick={() => setIsDrawerOpen(false)}
                   className="w-1/2 py-2.5 bg-neutral-800 text-neutral-300 font-semibold rounded-xl text-sm hover:bg-neutral-700 cursor-pointer"
                 >
                   Batal
@@ -327,9 +329,9 @@ export default function FinanceClient({ initialRecords, isDemo = false }: Financ
                 </button>
               </div>
             </form>
-          </div>
-        </div>
+        </SideDrawer>
       )}
+      </div>
     </div>
   );
 }

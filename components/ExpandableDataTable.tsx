@@ -39,7 +39,7 @@ export default function ExpandableDataTable<Row>({
 
   return (
     <>
-      <div className="expandable-table-desktop responsive-table-scroll">
+      <div className="expandable-table-desktop responsive-table-scroll table-container">
         <table aria-label={label} className="w-full text-left text-sm text-neutral-300">
           <thead className="border-b border-neutral-800 text-xs text-neutral-500 uppercase">
             <tr>

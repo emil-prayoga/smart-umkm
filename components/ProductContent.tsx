@@ -7,6 +7,7 @@ import { addProduct, deleteProduct, getProducts, updateProduct } from "@/lib/dat
 import type { ProductRecord } from "@/lib/data/types";
 import DirectionalReveal from "@/components/motion/DirectionalReveal";
 import ExpandableDataTable from "@/components/ExpandableDataTable";
+import SideDrawer from "@/components/SideDrawer";
 
 const PAGE_SIZE = 5;
 
@@ -19,7 +20,7 @@ export default function ProductContent({ isDemo = false }: { isDemo?: boolean })
   const [price, setPrice] = useState("");
   const [costPrice, setCostPrice] = useState("");
   const [stock, setStock] = useState("");
-  const [isOpen, setIsOpen] = useState(false);
+  const [isDrawerOpen, setIsDrawerOpen] = useState(false);
   const [editingId, setEditingId] = useState("");
 
   const fetchProducts = useCallback(async () => {
@@ -55,7 +56,7 @@ export default function ProductContent({ isDemo = false }: { isDemo?: boolean })
   const handleOpenAdd = () => {
     if (isDemo) return;
     resetForm();
-    setIsOpen(true);
+    setIsDrawerOpen(true);
   };
 
   const handleOpenEdit = (product: ProductRecord) => {
@@ -66,7 +67,7 @@ export default function ProductContent({ isDemo = false }: { isDemo?: boolean })
     setPrice(String(product.price));
     setCostPrice(String(product.cost_price));
     setStock(String(product.stock));
-    setIsOpen(true);
+    setIsDrawerOpen(true);
   };
 
   const handleUpdateProduct = async (e: React.FormEvent) => {
@@ -97,7 +98,7 @@ export default function ProductContent({ isDemo = false }: { isDemo?: boolean })
 
     setProducts(updatedList);
     resetForm();
-    setIsOpen(false);
+    setIsDrawerOpen(false);
   };
 
   const handleAddProduct = async (e: React.FormEvent) => {
@@ -124,7 +125,7 @@ export default function ProductContent({ isDemo = false }: { isDemo?: boolean })
       return;
     }
     resetForm();
-    setIsOpen(false);
+    setIsDrawerOpen(false);
     setCurrentPage(1);
     fetchProducts();
   };
@@ -174,7 +175,8 @@ export default function ProductContent({ isDemo = false }: { isDemo?: boolean })
   };
 
   return (
-    <div className="space-y-8  p-8">
+    <div className="side-drawer-workspace">
+    <div className="side-drawer-table space-y-8 p-8">
       {/* HEADER */}
       <DirectionalReveal className="flex flex-col md:flex-row md:items-center justify-between gap-4 border-b border-neutral-800 pb-6" direction="left">
         <div>
@@ -195,21 +197,61 @@ export default function ProductContent({ isDemo = false }: { isDemo?: boolean })
         </button>
       </DirectionalReveal>
 
-      {/* MODAL FORM */}
-      {isOpen && (
-        <div className="fixed inset-0 bg-black/60 h-full z-50 flex items-center justify-center p-4 animate-in fade-in duration-200">
-          <div className="w-full max-w-md bg-neutral-900 border border-neutral-800 p-6 rounded-2xl space-y-4 shadow-2xl relative">
-            <button
-              onClick={() => setIsOpen(false)}
-              className="absolute top-4 right-4 text-neutral-400 hover:text-neutral-100 p-1 rounded-lg hover:bg-neutral-800 transition-colors"
-            >
-            </button>
+      {/* TABEL LIST PRODUK */}
+      <DirectionalReveal className="bg-neutral-900 border border-neutral-800 p-6 rounded-2xl space-y-4" direction="up">
+        <h2 className="text-lg font-semibold flex items-center gap-2">
+          <Package className="w-5 h-5 text-emerald-400" /> Daftar Inventaris Produk
+        </h2>
 
-            <h2 className="text-lg font-semibold flex items-center gap-2">
-              <Plus className="w-5 h-5 text-emerald-400" />
-              {editingId ? "Edit Produk" : "Tambah Produk Baru"}
-            </h2>
-
+        {loading && products.length === 0 ? (
+          <div className="text-sm text-neutral-500 py-8 flex items-center justify-center gap-2">
+            <Loader2 className="w-5 h-5 animate-spin text-emerald-400" />
+            <span>Memuat data inventaris...</span>
+          </div>
+        ) : products.length === 0 ? (
+          <p className="text-sm text-neutral-500 py-8 text-center">
+            Belum ada produk. Klik tombol &quot;Tambah Produk&quot; untuk membuat data pertama Anda!
+          </p>
+        ) : (
+          <>
+          <ExpandableDataTable<ProductRecord>
+            label="Daftar inventaris produk"
+            rows={paginatedProducts}
+            getRowKey={(item) => item.id}
+            columns={[
+              { key: "name", label: "Nama Produk", summary: true, render: (item) => <span className="font-medium text-neutral-100">{item.name}</span> },
+              { key: "price", label: "Harga Jual", summary: true, render: (item) => <span className="font-semibold">Rp {item.price.toLocaleString("id-ID")}</span> },
+              { key: "stock", label: "Status Stok", summary: true, render: (item) => renderStockBadge(item.stock) },
+              { key: "category", label: "Kategori", render: (item) => item.category },
+              { key: "cost", label: "HPP (Modal)", render: (item) => `Rp ${item.cost_price.toLocaleString("id-ID")}` },
+              { key: "profit", label: "Laba / Unit", render: (item) => <span className="font-medium text-emerald-400">+Rp {(item.price - item.cost_price).toLocaleString("id-ID")}</span> },
+              ...(!isDemo ? [{ key: "actions", label: "Aksi", render: (item: ProductRecord) => (
+                <div className="flex w-full items-center justify-start gap-2">
+                  <button type="button" onClick={() => handleOpenEdit(item)} className="inline-flex min-h-11 min-w-11 items-center justify-center rounded-lg bg-emerald-500/10 p-2 text-emerald-400 hover:bg-emerald-500 hover:text-neutral-950" title="Edit Produk" aria-label={`Edit ${item.name}`}><Edit2 className="h-4 w-4" /></button>
+                  <button type="button" onClick={() => handleDeleteProduct(item.id)} className="inline-flex min-h-11 min-w-11 items-center justify-center rounded-lg bg-rose-500/10 p-2 text-rose-400 hover:bg-rose-500 hover:text-white" title="Hapus Produk" aria-label={`Hapus ${item.name}`}><Trash2 className="h-4 w-4" /></button>
+                </div>
+              ) }] : []),
+            ]}
+          />
+          <Pagination
+            page={currentPage}
+            pageSize={PAGE_SIZE}
+            totalItems={products.length}
+            onPageChange={setCurrentPage}
+            label="produk"
+          />
+          </>
+        )}
+      </DirectionalReveal>
+      </div>
+      {/* DRAWER FORM */}
+      {isDrawerOpen && (
+        <SideDrawer
+          title={editingId ? "Edit Produk" : "Tambah Produk Baru"}
+          description="Perbarui informasi produk dan stok inventaris."
+          icon={<Package className="h-5 w-5 text-emerald-400" />}
+          onClose={() => setIsDrawerOpen(false)}
+        >
             <form
               onSubmit={editingId ? handleUpdateProduct : handleAddProduct}
               className="space-y-3"
@@ -277,7 +319,7 @@ export default function ProductContent({ isDemo = false }: { isDemo?: boolean })
               <div className="flex gap-2 pt-2">
                 <button
                   type="button"
-                  onClick={() => setIsOpen(false)}
+                  onClick={() => setIsDrawerOpen(false)}
                   className="w-1/2 py-2.5 bg-neutral-800 text-neutral-300 font-semibold rounded-xl text-sm hover:bg-neutral-700 transition-colors"
                 >
                   Batal
@@ -292,56 +334,10 @@ export default function ProductContent({ isDemo = false }: { isDemo?: boolean })
                 </button>
               </div>
             </form>
-          </div>
-        </div>
+        </SideDrawer>
       )}
 
-      {/* TABEL LIST PRODUK */}
-      <DirectionalReveal className="bg-neutral-900 border border-neutral-800 p-6 rounded-2xl space-y-4" direction="up">
-        <h2 className="text-lg font-semibold flex items-center gap-2">
-          <Package className="w-5 h-5 text-emerald-400" /> Daftar Inventaris Produk
-        </h2>
 
-        {loading && products.length === 0 ? (
-          <div className="text-sm text-neutral-500 py-8 flex items-center justify-center gap-2">
-            <Loader2 className="w-5 h-5 animate-spin text-emerald-400" />
-            <span>Memuat data inventaris...</span>
-          </div>
-        ) : products.length === 0 ? (
-          <p className="text-sm text-neutral-500 py-8 text-center">
-            Belum ada produk. Klik tombol &quot;Tambah Produk&quot; untuk membuat data pertama Anda!
-          </p>
-        ) : (
-          <>
-          <ExpandableDataTable<ProductRecord>
-            label="Daftar inventaris produk"
-            rows={paginatedProducts}
-            getRowKey={(item) => item.id}
-            columns={[
-              { key: "name", label: "Nama Produk", summary: true, render: (item) => <span className="font-medium text-neutral-100">{item.name}</span> },
-              { key: "price", label: "Harga Jual", summary: true, render: (item) => <span className="font-semibold">Rp {item.price.toLocaleString("id-ID")}</span> },
-              { key: "stock", label: "Status Stok", summary: true, render: (item) => renderStockBadge(item.stock) },
-              { key: "category", label: "Kategori", render: (item) => item.category },
-              { key: "cost", label: "HPP (Modal)", render: (item) => `Rp ${item.cost_price.toLocaleString("id-ID")}` },
-              { key: "profit", label: "Laba / Unit", render: (item) => <span className="font-medium text-emerald-400">+Rp {(item.price - item.cost_price).toLocaleString("id-ID")}</span> },
-              ...(!isDemo ? [{ key: "actions", label: "Aksi", render: (item: ProductRecord) => (
-                <div className="flex w-full items-center justify-start gap-2">
-                  <button type="button" onClick={() => handleOpenEdit(item)} className="inline-flex min-h-11 min-w-11 items-center justify-center rounded-lg bg-emerald-500/10 p-2 text-emerald-400 hover:bg-emerald-500 hover:text-neutral-950" title="Edit Produk" aria-label={`Edit ${item.name}`}><Edit2 className="h-4 w-4" /></button>
-                  <button type="button" onClick={() => handleDeleteProduct(item.id)} className="inline-flex min-h-11 min-w-11 items-center justify-center rounded-lg bg-rose-500/10 p-2 text-rose-400 hover:bg-rose-500 hover:text-white" title="Hapus Produk" aria-label={`Hapus ${item.name}`}><Trash2 className="h-4 w-4" /></button>
-                </div>
-              ) }] : []),
-            ]}
-          />
-          <Pagination
-            page={currentPage}
-            pageSize={PAGE_SIZE}
-            totalItems={products.length}
-            onPageChange={setCurrentPage}
-            label="produk"
-          />
-          </>
-        )}
-      </DirectionalReveal>
-    </div>
+      </div>
   );
 }

@@ -242,7 +242,7 @@ export default function AnalyticClient({ initialProducts, isDemo = false }: Anal
           {lowStockProducts.length === 0 ? (
             <p className="text-sm text-neutral-400 py-4">Semua produk saat ini memiliki stok aman.</p>
           ) : (
-            <div className="responsive-table-scroll">
+            <div className="responsive-table-scroll table-container">
               <table aria-label="Peringatan stok kritis" className="responsive-data-table w-full text-left text-sm text-neutral-300">
                 <thead className="border-b border-neutral-800 text-xs text-neutral-500 uppercase">
                   <tr>
