@@ -8,6 +8,7 @@ import type { ProductRecord } from "@/lib/data/types";
 import DirectionalReveal from "@/components/motion/DirectionalReveal";
 import ExpandableDataTable from "@/components/ExpandableDataTable";
 import SideDrawer from "@/components/SideDrawer";
+import AdaptiveFilterPanel from "@/components/AdaptiveFilterPanel";
 
 const PAGE_SIZE = 5;
 
@@ -22,6 +23,14 @@ export default function ProductContent({ isDemo = false }: { isDemo?: boolean })
   const [stock, setStock] = useState("");
   const [isDrawerOpen, setIsDrawerOpen] = useState(false);
   const [editingId, setEditingId] = useState("");
+  const [filterCategory, setFilterCategory] = useState("");
+  const [filterMinPrice, setFilterMinPrice] = useState("");
+  const [filterMaxPrice, setFilterMaxPrice] = useState("");
+  const [filterStock, setFilterStock] = useState("all");
+  const [draftCategory, setDraftCategory] = useState("");
+  const [draftMinPrice, setDraftMinPrice] = useState("");
+  const [draftMaxPrice, setDraftMaxPrice] = useState("");
+  const [draftStock, setDraftStock] = useState("all");
 
   const fetchProducts = useCallback(async () => {
     try {
@@ -39,7 +48,13 @@ export default function ProductContent({ isDemo = false }: { isDemo?: boolean })
     void fetchProducts();
   }, [fetchProducts]);
 
-  const paginatedProducts = products.slice(
+  const filteredProducts = products.filter((product) =>
+    (!filterCategory || product.category === filterCategory) &&
+    (!filterMinPrice || product.price >= Number(filterMinPrice)) &&
+    (!filterMaxPrice || product.price <= Number(filterMaxPrice)) &&
+    (filterStock === "all" || (filterStock === "available" ? product.stock > 0 : product.stock === 0))
+  );
+  const paginatedProducts = filteredProducts.slice(
     (currentPage - 1) * PAGE_SIZE,
     currentPage * PAGE_SIZE
   );
@@ -187,6 +202,19 @@ export default function ProductContent({ isDemo = false }: { isDemo?: boolean })
             Kelola inventaris, kategori, harga HPP vs jual, dan pantau stok barang usaha Anda.
           </p>
         </div>
+        <div className="flex flex-wrap items-center gap-2">
+        <AdaptiveFilterPanel
+          title="Filter Produk"
+          activeCount={[filterCategory, filterMinPrice, filterMaxPrice, filterStock !== "all"].filter(Boolean).length}
+          onApply={() => { setFilterCategory(draftCategory); setFilterMinPrice(draftMinPrice); setFilterMaxPrice(draftMaxPrice); setFilterStock(draftStock); setCurrentPage(1); }}
+          onReset={() => { setDraftCategory(""); setDraftMinPrice(""); setDraftMaxPrice(""); setDraftStock("all"); setFilterCategory(""); setFilterMinPrice(""); setFilterMaxPrice(""); setFilterStock("all"); setCurrentPage(1); }}
+        >
+          <div className="adaptive-filter-fields">
+            <label>Kategori<select value={draftCategory} onChange={(event) => setDraftCategory(event.target.value)}><option value="">Semua kategori</option>{Array.from(new Set(products.map((product) => product.category))).sort().map((value) => <option key={value} value={value}>{value}</option>)}</select></label>
+            <fieldset><legend>Rentang harga jual (Rp)</legend><div className="adaptive-filter-range"><input aria-label="Harga minimum" type="number" min="0" placeholder="Minimum" value={draftMinPrice} onChange={(event) => setDraftMinPrice(event.target.value)} /><input aria-label="Harga maksimum" type="number" min="0" placeholder="Maksimum" value={draftMaxPrice} onChange={(event) => setDraftMaxPrice(event.target.value)} /></div></fieldset>
+            <fieldset><legend>Status stok</legend><label className="adaptive-filter-choice"><input type="radio" name="product-stock-filter" checked={draftStock === "all"} onChange={() => setDraftStock("all")} /> Semua</label><label className="adaptive-filter-choice"><input type="radio" name="product-stock-filter" checked={draftStock === "available"} onChange={() => setDraftStock("available")} /> Tersedia</label><label className="adaptive-filter-choice"><input type="radio" name="product-stock-filter" checked={draftStock === "empty"} onChange={() => setDraftStock("empty")} /> Stok habis</label></fieldset>
+          </div>
+        </AdaptiveFilterPanel>
         <button
           onClick={handleOpenAdd}
           disabled={isDemo}
@@ -195,6 +223,7 @@ export default function ProductContent({ isDemo = false }: { isDemo?: boolean })
         >
           <Plus className="w-4 h-4" /> Tambah Produk
         </button>
+        </div>
       </DirectionalReveal>
 
       {/* TABEL LIST PRODUK */}
@@ -203,14 +232,15 @@ export default function ProductContent({ isDemo = false }: { isDemo?: boolean })
           <Package className="w-5 h-5 text-emerald-400" /> Daftar Inventaris Produk
         </h2>
 
-        {loading && products.length === 0 ? (
+          <div className="flex items-center justify-between gap-3"><span className="text-xs text-neutral-500">{filteredProducts.length} produk</span></div>
+          {loading && products.length === 0 ? (
           <div className="text-sm text-neutral-500 py-8 flex items-center justify-center gap-2">
             <Loader2 className="w-5 h-5 animate-spin text-emerald-400" />
             <span>Memuat data inventaris...</span>
           </div>
-        ) : products.length === 0 ? (
+        ) : filteredProducts.length === 0 ? (
           <p className="text-sm text-neutral-500 py-8 text-center">
-            Belum ada produk. Klik tombol &quot;Tambah Produk&quot; untuk membuat data pertama Anda!
+            {products.length === 0 ? <>Belum ada produk. Klik tombol &quot;Tambah Produk&quot; untuk membuat data pertama Anda!</> : "Tidak ada produk yang cocok dengan filter ini."}
           </p>
         ) : (
           <>
@@ -236,7 +266,7 @@ export default function ProductContent({ isDemo = false }: { isDemo?: boolean })
           <Pagination
             page={currentPage}
             pageSize={PAGE_SIZE}
-            totalItems={products.length}
+            totalItems={filteredProducts.length}
             onPageChange={setCurrentPage}
             label="produk"
           />

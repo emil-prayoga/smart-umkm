@@ -19,6 +19,7 @@ import DirectionalReveal from "@/components/motion/DirectionalReveal";
 import AnimatedCounter from "@/components/motion/AnimatedCounter";
 import ExpandableDataTable from "@/components/ExpandableDataTable";
 import SideDrawer from "@/components/SideDrawer";
+import AdaptiveFilterPanel from "@/components/AdaptiveFilterPanel";
 
 const PAGE_SIZE = 5;
 
@@ -43,6 +44,16 @@ export default function FinanceClient({ initialRecords, isDemo = false }: Financ
   const [amount, setAmount] = useState("");
   const [category, setCategory] = useState("Penjualan");
   const [description, setDescription] = useState("");
+  const [filterType, setFilterType] = useState("");
+  const [filterFrom, setFilterFrom] = useState("");
+  const [filterTo, setFilterTo] = useState("");
+  const [filterMinAmount, setFilterMinAmount] = useState("");
+  const [filterMaxAmount, setFilterMaxAmount] = useState("");
+  const [draftType, setDraftType] = useState("");
+  const [draftFrom, setDraftFrom] = useState("");
+  const [draftTo, setDraftTo] = useState("");
+  const [draftMinAmount, setDraftMinAmount] = useState("");
+  const [draftMaxAmount, setDraftMaxAmount] = useState("");
 
   // Refresh data dari server menggunakan router.refresh()
   const refreshData = async () => {
@@ -93,16 +104,23 @@ export default function FinanceClient({ initialRecords, isDemo = false }: Financ
   };
 
   // Kalkulasi Ringkasan
-  const totalIncome = records
+  const filteredRecords = records.filter((record) => {
+    const date = new Date(record.created_at).toISOString().slice(0, 10);
+    return (!filterType || record.type === filterType) &&
+      (!filterFrom || date >= filterFrom) && (!filterTo || date <= filterTo) &&
+      (!filterMinAmount || record.amount >= Number(filterMinAmount)) &&
+      (!filterMaxAmount || record.amount <= Number(filterMaxAmount));
+  });
+  const totalIncome = filteredRecords
     .filter((r) => r.type === "income")
     .reduce((sum, r) => sum + r.amount, 0);
 
-  const totalExpense = records
+  const totalExpense = filteredRecords
     .filter((r) => r.type === "expense")
     .reduce((sum, r) => sum + r.amount, 0);
 
   const netBalance = totalIncome - totalExpense;
-  const pageRecords = records.slice((currentPage - 1) * PAGE_SIZE, currentPage * PAGE_SIZE);
+  const pageRecords = filteredRecords.slice((currentPage - 1) * PAGE_SIZE, currentPage * PAGE_SIZE);
 
   return (
     <div className="text-neutral-100">
@@ -119,12 +137,26 @@ export default function FinanceClient({ initialRecords, isDemo = false }: Financ
             </p>
           </div>
 
+          <div className="flex flex-wrap items-center gap-2">
+          <AdaptiveFilterPanel
+            title="Filter Transaksi"
+            activeCount={[filterType, filterFrom, filterTo, filterMinAmount, filterMaxAmount].filter(Boolean).length}
+            onApply={() => { setFilterType(draftType); setFilterFrom(draftFrom); setFilterTo(draftTo); setFilterMinAmount(draftMinAmount); setFilterMaxAmount(draftMaxAmount); setCurrentPage(1); }}
+            onReset={() => { setDraftType(""); setDraftFrom(""); setDraftTo(""); setDraftMinAmount(""); setDraftMaxAmount(""); setFilterType(""); setFilterFrom(""); setFilterTo(""); setFilterMinAmount(""); setFilterMaxAmount(""); setCurrentPage(1); }}
+          >
+            <div className="adaptive-filter-fields">
+              <fieldset><legend>Jenis transaksi</legend><label className="adaptive-filter-choice"><input type="radio" name="transaction-type-filter" checked={draftType === ""} onChange={() => setDraftType("")} /> Semua</label><label className="adaptive-filter-choice"><input type="radio" name="transaction-type-filter" checked={draftType === "income"} onChange={() => setDraftType("income")} /> Pemasukan</label><label className="adaptive-filter-choice"><input type="radio" name="transaction-type-filter" checked={draftType === "expense"} onChange={() => setDraftType("expense")} /> Pengeluaran</label></fieldset>
+              <fieldset><legend>Rentang tanggal</legend><div className="adaptive-filter-range"><input aria-label="Tanggal mulai" type="date" value={draftFrom} onChange={(event) => setDraftFrom(event.target.value)} /><input aria-label="Tanggal akhir" type="date" value={draftTo} onChange={(event) => setDraftTo(event.target.value)} /></div></fieldset>
+              <fieldset><legend>Rentang nominal (Rp)</legend><div className="adaptive-filter-range"><input aria-label="Nominal minimum" type="number" min="0" placeholder="Minimum" value={draftMinAmount} onChange={(event) => setDraftMinAmount(event.target.value)} /><input aria-label="Nominal maksimum" type="number" min="0" placeholder="Maksimum" value={draftMaxAmount} onChange={(event) => setDraftMaxAmount(event.target.value)} /></div></fieldset>
+            </div>
+          </AdaptiveFilterPanel>
           {!isDemo && <button
             onClick={() => setIsDrawerOpen(true)}
             className="w-fit text-center flex items-center gap-2 bg-linear-to-r from-emerald-500 to-teal-500 text-neutral-950 font-bold px-5 py-2.5 rounded-xl text-sm hover:opacity-90 transition-all shadow-lg shadow-emerald-950/40 cursor-pointer"
           >
             <Plus className="w-4 h-4" /> Catat Transaksi
           </button>}
+          </div>
         </DirectionalReveal>
 
         {/* RINGKASAN SALDO */}
@@ -182,9 +214,9 @@ export default function FinanceClient({ initialRecords, isDemo = false }: Financ
             <Tag className="w-5 h-5 text-emerald-400" /> Riwayat Transaksi Kas
           </h2>
 
-          {records.length === 0 ? (
+          {filteredRecords.length === 0 ? (
             <p className="text-xs text-neutral-500 text-center py-12">
-              Belum ada riwayat transaksi yang dicatat. Klik tombol Catat Transaksi di atas untuk memulai.
+              {records.length === 0 ? "Belum ada riwayat transaksi yang dicatat. Klik tombol Catat Transaksi di atas untuk memulai." : "Tidak ada transaksi yang cocok dengan filter ini."}
             </p>
           ) : (
             <>
@@ -206,7 +238,7 @@ export default function FinanceClient({ initialRecords, isDemo = false }: Financ
               <Pagination
                 page={currentPage}
                 pageSize={PAGE_SIZE}
-                totalItems={records.length}
+                totalItems={filteredRecords.length}
                 onPageChange={setCurrentPage}
                 label="transaksi"
               />
